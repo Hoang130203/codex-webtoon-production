@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codex Webtoon Production"
+  short_description: "Create consistent comics with accurate speech ownership"
+  default_prompt: "Use $codex-webtoon-production to adapt the requested full chapters into a verified, editable vertical comic using the existing character references."
