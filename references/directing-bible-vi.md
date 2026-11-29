@@ -91,15 +91,15 @@ Mỗi phân đoạn trong kịch bản phải gán **1 Archetype** trong `webtoo
 - **Bố cục khung:** `full_bleed` (toàn cảnh) → `cinema_slit` (chi tiết âm thanh/thị giác: quạt trần, đồng hồ) → `slant_top_r` (dẫn nhịp vào chủ thể) → `hero_tall` (nhân vật mở thoại đầu tiên).
 - **Bóng thoại & SFX:** Tiêu đề chữ in đậm thoáng không khung (`BarlowCondensed-ExtraBold`), `editorial_tag` nhỏ nếu cần mốc thời gian, SFX `ambient` phá mép khung.
 
-### H. Cảnh Nhân Vật Độc Diễn Không Cảnh / Tách Nền Xuyên Khung (`CHARACTER_SPOTLIGHT_CUTOUT`)
-*Ví dụ: Trần Dạ đút tay túi quần trồi xuyên qua 2 khung lớp học, Nguyệt Dao đứng một mình giữa khoảng trắng kèm hàn khí, cận mặt chân dung hòa mượt vào khoảng trắng.*
-- **Bố cục khung:**
-  - **Biến thể 1 (*Pop-out Frame-Breaker*):** Đặt 1–2 khung nền nghiêng (`slant_top_r`, `slant_bottom_l`) lệch sang trái/phải, sau đó đặt **nhân vật tách nền có viền trắng knockout + bóng đổ nhẹ** (`extract_white_bg_cutout(..., sticker_halo_px=9, drop_shadow=True)`) ở lớp `z=22` đứng đè xuyên qua cả 2 khung!
-  - **Biến thể 2 (*Borderless Floating Solo*):** Xóa sạch viền khung và bối cảnh, đặt nhân vật toàn thân trên nền trắng trơn hoặc dải màu biên tập mảnh (`make_spotlight_backdrop(shape='vertical_band')`), chiếm `900–1100px` chiều dọc + hào quang nhẹ (`aura_glow`) + 1 câu thoại đắt giá.
-  - **Biến thể 3 (*Portrait Dissolve*):** Chân dung lớn không khung với `bottom_fade_ratio=0.22–0.28` hòa mượt phần vai/ngực vào khoảng trắng kèm `starburst_monologue`.
+### H. Cảnh Nhân Vật Không Cảnh / Phá Mép Khung (`CHARACTER_SPOTLIGHT_CUTOUT` — DÙNG CÓ CHỌN LỌC!)
+*Lưu ý quan trọng: Chỉ dùng **tối đa 1–2 nhịp đắt giá/chương** (cao trào cảm xúc, cận mặt biểu cảm mạnh, hoặc cú ra đòn phá mép khung). **Không áp dụng cho cảnh sinh hoạt/đối thoại bình thường.***
+- **QUY TẮC CẤM (Tránh lỗi "búp bê giấy lạc lõng"):**
+  - **CẤM** lấy dáng đứng thẳng đơ toàn thân (kiểu ảnh character reference sheet) thu nhỏ rồi thả trơ trọi giữa khoảng trắng trống rỗng — nhìn cực kỳ lạc lõng và giống thẻ nhân vật game hơn là truyện tranh!
+- **2 cách dùng ĐÚNG chuẩn manhwa:**
+  1. **Cận mặt / Bán thân phóng lớn hòa nền (*Large Asymmetric Portrait Dissolve*):** Phóng lớn gương mặt/bán thân giàu biểu cảm chiếm **65–85% chiều ngang trang**, đặt lệch tâm, hòa mượt mép dưới (`bottom_fade_ratio=0.22–0.28`) vào khoảng trắng/đen + 1 câu độc thoại đắt giá.
+  2. **Phá mép động (*Kinetic Edge Break*):** Chỉ dùng khi nhân vật đang có **chuyển động thật** (quay phắt đầu, giơ tay, vung vật thể, bùng aura) để đầu/tay/vũ khí trồi nhẹ vượt mép trên của **chính khung tranh đó**, không dán đè kiểu sticker lên khung không liên quan.
 - **Công thức Prompt cho `image_generation`:**
-  > *"Isolated 3/4 or full-body Korean manhwa character pose on pure solid `#FFFFFF` white background, NO background scenery, NO classroom, NO props, NO panel border. Crisp studio cel linework, dramatic posture and expression matching reference sheet. Strictly wordless."*
-  *(Gần như 0% lỗi sai bối cảnh — tiết kiệm mạnh lượt vẽ lại!)*
+  > *"Tight dramatic bust-up / close-up Korean manhwa character portrait on pure solid `#FFFFFF` white background, asymmetric angle, expressive eyes and wind-swept hair/dynamic gesture (NEVER a stiff front-facing standing pose), soft atmospheric rim light, strictly wordless."*
 
 ---
 

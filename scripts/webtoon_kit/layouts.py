@@ -80,15 +80,15 @@ SCENE_ARCHETYPES = {
         'art_direction': 'Slightly cooler desaturated mid-gray gutters, deeper shadow under brows, tight eye-line framing.',
     },
     'CHARACTER_SPOTLIGHT_CUTOUT': {
-        'use_when': 'Hero entrance, aura flex, emotional pause, or deadpan reaction occupying 1-2 beats with ZERO background scenery (floating solo or popping across 1-2 frames).',
+        'use_when': 'SPARINGLY (max 1-2 beats/chapter) ONLY for intense emotional close-ups (bust-up/face filling width with soft bottom dissolve) or mid-action kinetic pop-outs where a hand/weapon/hair breaks a panel edge. NEVER use stiff full-body standing reference poses floating alone on blank space.',
         'backdrop': '#FFFFFF',
-        'gutters_px': (140, 260),
-        'frame_sequence': ['popout_overlap', 'floating_cutout', 'spotlight_solo'],
-        'bubble_styles': ['dark', 'soft', 'classic', 'starburst_monologue'],
-        'sfx_styles': ['ice_crystal', 'ambient', 'impact'],
-        'fx_overlays': ['spotlight_backdrop', 'aura_glow', 'screentone_gloom'],
-        'camera_grammar': 'Isolated 3/4 or full-body pose on pure #FFFFFF white background (zero props/scenery) -> borderless floating beat or 3D cutout popping over 1-2 slanted panels.',
-        'art_direction': 'Studio-crisp silhouette, soft bottom-edge feathering or crisp white sticker halo, zero background clutter to give reader eyes breathing space and eliminate BG continuity errors.',
+        'gutters_px': (140, 240),
+        'frame_sequence': ['portrait_dissolve', 'subtle_edge_popout'],
+        'bubble_styles': ['dark', 'soft', 'starburst_monologue'],
+        'sfx_styles': ['ambient', 'impact'],
+        'fx_overlays': ['aura_glow', 'speed_lines'],
+        'camera_grammar': 'Tight expressive close-up/bust-up cropped asymmetrically (filling 65-85% width, soft bottom fade) OR dynamic mid-motion limb/weapon breaking the top border of its own panel. Strictly avoid isolated small standing figures in blank white space.',
+        'art_direction': 'High-emotion facial acting, hair/clothing motion, soft bottom-edge feathering; never paste static character-sheet standing dolls.',
     },
 }
 
