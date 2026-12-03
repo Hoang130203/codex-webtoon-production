@@ -29,7 +29,7 @@ Use action→response→consequence rather than a sequence of attractive portrai
 
 ## Reference input limits
 
-The built-in imagegen currently accepts at most five referenced image paths. Check the active tool's actual limit before a large batch. If a scene needs more references, lay out unchanged reference sheets in clearly labeled contact boards (up to four identities per board), preserving readable face and costume detail. Map every character to its board and tile in the prompt; retain the individual source paths in the manifest. Keep style and environment references distinct. Inspect the boards and never silently drop a recurring identity to satisfy the limit.
+Many image-generation tools cap the number of reference image paths per call (for example, five in Codex imagegen). Check the active tool's actual limit before a large batch. If a scene needs more references, lay out unchanged reference sheets in clearly labeled contact boards (up to four identities per board), preserving readable face and costume detail. Map every character to its board and tile in the prompt; retain the individual source paths in the manifest. Keep style and environment references distinct. Inspect the boards and never silently drop a recurring identity to satisfy the limit.
 
 ## Final-page annotations
 
@@ -51,7 +51,7 @@ Protected-art rectangles are author-supplied observations, not computer-vision d
 
 ## Typography and visual review
 
-At a 1000px design width, 34px dialogue displays around13px in a390px reading column. Measure actual font metrics; add space or split a beat instead of shrinking dense dialogue. Check line breaks by words/phrases and preserve Vietnamese diacritics and source punctuation.
+At a 1000px design width, 34px dialogue displays around 13px in a 390px reading column. Measure actual font metrics; add space or split a beat instead of shrinking dense dialogue. Check line breaks by words/phrases and preserve Vietnamese diacritics and source punctuation.
 
 Review the final bubble silhouette too: a mathematically correct curve can still form an unattractive nub or ribbon. Correct body placement first. Reserve shout, whisper, jagged, black-fill and thought styling for a narrative reason; complexity alone is not quality.
 

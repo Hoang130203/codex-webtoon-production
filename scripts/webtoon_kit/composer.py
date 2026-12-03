@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
-from PIL import Image, ImageChops, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 FONT_DIR = Path(__file__).resolve().parent / 'fonts'
 
@@ -28,35 +28,57 @@ def _hex_rgba(code: str, alpha: int = 255) -> tuple[int, int, int, int]:
     return int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16), alpha
 
 
-def wrap_manhwa(text: str, max_w: float, font_key: str = 'speech', font_size: int = 36, uppercase: bool = True) -> tuple[str, float, float]:
-    """Wrap Vietnamese dialogue into tight, balanced manhwa lines (3-5 words per line)."""
-    s = text.upper() if uppercase else text
+def wrap_manhwa(
+    text: str,
+    max_w: float,
+    font_key: str = 'speech',
+    font_size: int = 36,
+    uppercase: bool | None = None,
+) -> tuple[str, float, float]:
+    """Wrap Vietnamese dialogue into tight, balanced manhwa lines while preserving explicit `\\n` breaks."""
+    use_upper = (font_key != 'hand') if uppercase is None else uppercase
+    s = text.upper() if use_upper else text
     font = ImageFont.truetype(str(FONTS[font_key]), font_size)
-    words = s.split()
-    lines, cur = [], []
-    for w in words:
-        if cur and font.getlength(' '.join(cur + [w])) > max_w:
+
+    all_lines: list[list[str]] = []
+    for para in s.split('\n'):
+        words = para.split()
+        if not words:
+            all_lines.append([])
+            continue
+        lines: list[list[str]] = []
+        cur: list[str] = []
+        for w in words:
+            if cur and font.getlength(' '.join(cur + [w])) > max_w:
+                lines.append(cur)
+                cur = []
+            cur.append(w)
+        if cur:
             lines.append(cur)
-            cur = []
-        cur.append(w)
-    if cur:
-        lines.append(cur)
-    # Rebalance orphan short last line
-    if len(lines) > 1:
-        while len(lines[-2]) >= 3 and font.getlength(' '.join(lines[-1])) < max_w * 0.44:
-            cand = [lines[-2][-1]] + lines[-1]
-            if font.getlength(' '.join(cand)) > max_w:
-                break
-            lines[-1] = cand
-            lines[-2].pop()
-    joined = '\n'.join(' '.join(l) for l in lines)
-    actual_w = max((font.getlength(' '.join(l)) for l in lines), default=0)
+        # Rebalance orphan short last line within this paragraph.
+        if len(lines) > 1:
+            while len(lines[-2]) >= 3 and font.getlength(' '.join(lines[-1])) < max_w * 0.44:
+                cand = [lines[-2][-1]] + lines[-1]
+                if font.getlength(' '.join(cand)) > max_w:
+                    break
+                lines[-1] = cand
+                lines[-2].pop()
+        all_lines.extend(lines)
+
+    joined = '\n'.join(' '.join(l) for l in all_lines)
+    actual_w = max((font.getlength(' '.join(l)) for l in all_lines), default=0)
     line_h = font_size * 1.18
-    actual_h = len(lines) * line_h
+    actual_h = len(all_lines) * line_h
     return joined, actual_w, actual_h
 
 
-def auto_oval_size(text: str, target_max_w: float = 340, font_size: int = 36, uppercase: bool = True, font_key: str = 'speech'):
+def auto_oval_size(
+    text: str,
+    target_max_w: float = 340,
+    font_size: int = 36,
+    uppercase: bool | None = None,
+    font_key: str = 'speech',
+):
     """Compute a compact, pleasing round/tall manhwa oval box sized tightly to wrapped text."""
     wrapped, aw, ah = wrap_manhwa(text, target_max_w, font_key=font_key, font_size=font_size, uppercase=uppercase)
     # Oval needs ~1.36x horizontal and ~1.52x vertical breathing room so text sits cleanly inside curve
@@ -78,13 +100,26 @@ class WebtoonPage:
     bg_color: str = '#FFFFFF'
     layers: list[dict] = field(default_factory=list)
 
-    def add_backdrop(self, y: float, height: float, color: str | None = None, image_path: str | None = None, z: int = 0):
+    def add_backdrop(
+        self,
+        y: float,
+        height: float,
+        color: str | None = None,
+        image_path: str | Path | Image.Image | None = None,
+        z: int = 0,
+    ):
         self.layers.append({'kind': 'backdrop', 'box': [0, y, self.width, height], 'color': color, 'src': image_path, 'z': z})
 
     def add_frame(self, frame: dict):
         self.layers.append({'kind': 'frame', 'frame': frame, 'z': frame.get('z', 10)})
 
-    def add_overlay_image(self, src: str, box: list[float], z: int = 20, clip_corners: dict | None = None):
+    def add_overlay_image(
+        self,
+        src: str | Path | Image.Image,
+        box: list[float],
+        z: int = 20,
+        clip_corners: dict | None = None,
+    ):
         self.layers.append({'kind': 'image', 'src': src, 'box': box, 'z': z, 'clip_corners': clip_corners})
 
     def add_text(
@@ -95,14 +130,15 @@ class WebtoonPage:
         font_size: int = 36,
         color: str = '#0D1117',
         align: str = 'center',
-        uppercase: bool = True,
+        uppercase: bool | None = None,
         stroke_width: int = 0,
         stroke_color: str = '#FFFFFF',
         z: int = 30,
     ):
+        use_upper = (font_key != 'hand') if uppercase is None else uppercase
         self.layers.append({
             'kind': 'text',
-            'text': text.upper() if uppercase else text,
+            'text': text.upper() if use_upper else text,
             'box': box,
             'font_key': font_key,
             'font_size': font_size,
@@ -112,6 +148,69 @@ class WebtoonPage:
             'stroke_color': stroke_color,
             'z': z,
         })
+
+
+def _alpha_paste_clipped(canvas: Image.Image, src: Image.Image, x: int, y: int) -> None:
+    """Alpha-composite `src` onto `canvas` at `(x, y)` using only the intersecting sub-box."""
+    W, H = canvas.size
+    sw, sh = src.size
+    dx0 = max(0, x)
+    dy0 = max(0, y)
+    dx1 = min(W, x + sw)
+    dy1 = min(H, y + sh)
+    if dx0 >= dx1 or dy0 >= dy1:
+        return
+    sx0, sy0 = dx0 - x, dy0 - y
+    sx1, sy1 = dx1 - x, dy1 - y
+    patch = src if (sx0 == 0 and sy0 == 0 and sx1 == sw and sy1 == sh) else src.crop((sx0, sy0, sx1, sy1))
+    canvas.alpha_composite(patch, (dx0, dy0))
+
+
+def _is_default_rect(corners: dict | None) -> bool:
+    if not corners:
+        return True
+    return (
+        corners['tl']['x'] == 0 and corners['tl']['y'] == 0
+        and corners['tr']['x'] == 100 and corners['tr']['y'] == 0
+        and corners['br']['x'] == 100 and corners['br']['y'] == 100
+        and corners['bl']['x'] == 0 and corners['bl']['y'] == 100
+    )
+
+
+def _render_knockout_halo(fr: dict, scale: float) -> tuple[Image.Image, int, int]:
+    """Render soft alpha-blended drop shadow + crisp white knockout halo following frame corners."""
+    bx, by, bw, bh = fr['box']
+    ew, eh = max(1, round(bw * scale)), max(1, round(bh * scale))
+    hpx = max(1, round(fr['knockout_halo'] * scale))
+    sh_dx, sh_dy = round(5 * scale), round(6 * scale)
+    blur_r = max(1.0, 4.0 * scale)
+    pad = hpx + max(abs(sh_dx), abs(sh_dy)) + math.ceil(blur_r * 3) + 4
+    pw, ph = ew + pad * 2, eh + pad * 2
+    corners = fr.get('corners')
+
+    halo_mask = Image.new('L', (pw, ph), 0)
+    dm = ImageDraw.Draw(halo_mask)
+    if _is_default_rect(corners):
+        dm.rectangle([pad - hpx, pad - hpx, pad + ew - 1 + hpx, pad + eh - 1 + hpx], fill=255)
+    else:
+        poly = [(pad + corners[k]['x'] / 100 * (ew - 1), pad + corners[k]['y'] / 100 * (eh - 1))
+                for k in ('tl', 'tr', 'br', 'bl')]
+        dm.polygon(poly, fill=255)
+        dm.line(poly + [poly[0]], fill=255, width=hpx * 2, joint='curve')
+
+    patch = Image.new('RGBA', (pw, ph), (0, 0, 0, 0))
+    # Soft semi-transparent drop shadow properly alpha-composited onto page.
+    sh_mask = Image.new('L', (pw, ph), 0)
+    sh_mask.paste(halo_mask, (sh_dx, sh_dy))
+    sh_mask = sh_mask.filter(ImageFilter.GaussianBlur(blur_r))
+    sh_layer = Image.new('RGBA', (pw, ph), (13, 17, 23, 255))
+    sh_layer.putalpha(sh_mask.point(lambda v: round(v * 72 / 255)))
+    patch = Image.alpha_composite(patch, sh_layer)
+
+    white_layer = Image.new('RGBA', (pw, ph), (255, 255, 255, 255))
+    white_layer.putalpha(halo_mask)
+    patch = Image.alpha_composite(patch, white_layer)
+    return patch, round(bx * scale) - pad, round(by * scale) - pad
 
 
 def _render_frame(frame: dict, scale: float) -> Image.Image:
@@ -130,7 +229,7 @@ def _render_frame(frame: dict, scale: float) -> Image.Image:
         'tl': {'x': 0, 'y': 0}, 'tr': {'x': 100, 'y': 0},
         'br': {'x': 100, 'y': 100}, 'bl': {'x': 0, 'y': 100},
     }
-    poly = [(corners[k]['x'] / 100 * ew, corners[k]['y'] / 100 * eh) for k in ('tl', 'tr', 'br', 'bl')]
+    poly = [(corners[k]['x'] / 100 * (ew - 1), corners[k]['y'] / 100 * (eh - 1)) for k in ('tl', 'tr', 'br', 'bl')]
     mask = Image.new('L', (ew, eh), 0)
     ImageDraw.Draw(mask).polygon(poly, fill=255)
     out = Image.new('RGBA', (ew, eh), (0, 0, 0, 0))
@@ -140,15 +239,20 @@ def _render_frame(frame: dict, scale: float) -> Image.Image:
     bw_px = frame.get('border_width', 3.5)
     if bw_px and bw_px > 0:
         w = max(1, round(bw_px * scale))
+        half = w / 2.0
+        bpoly = [
+            (min(ew - 1 - half, max(half, px)), min(eh - 1 - half, max(half, py)))
+            for px, py in poly
+        ]
         col = _hex_rgba(frame.get('border_color', '#0D1117'), 255)
         d = ImageDraw.Draw(out)
         sides = frame.get('border_sides', 'all')
         if sides == 'tb':
             # Top & bottom only for full-bleed Ragnarok look!
-            d.line([poly[0], poly[1]], fill=col, width=w)
-            d.line([poly[3], poly[2]], fill=col, width=w)
+            d.line([bpoly[0], bpoly[1]], fill=col, width=w)
+            d.line([bpoly[3], bpoly[2]], fill=col, width=w)
         else:
-            d.line(poly + [poly[0]], fill=col, width=w, joint='curve')
+            d.line(bpoly + [bpoly[0]], fill=col, width=w, joint='curve')
     return out
 
 
@@ -161,44 +265,40 @@ def render_page_image(page: WebtoonPage, scale: float = 1.0) -> Image.Image:
         kind = item['kind']
         if kind == 'backdrop':
             x, y, w, h = [round(v * scale) for v in item['box']]
-            if item.get('src'):
-                with Image.open(item['src']) as im:
-                    bg = im.convert('RGBA').resize((max(1, w), max(1, h)), Image.Resampling.LANCZOS)
-                canvas.alpha_composite(bg, (x, y))
+            src_bg = item.get('src')
+            if src_bg is not None:
+                if isinstance(src_bg, Image.Image):
+                    bg = src_bg.convert('RGBA').resize((max(1, w), max(1, h)), Image.Resampling.LANCZOS)
+                else:
+                    with Image.open(src_bg) as im:
+                        bg = im.convert('RGBA').resize((max(1, w), max(1, h)), Image.Resampling.LANCZOS)
+                _alpha_paste_clipped(canvas, bg, x, y)
             elif item.get('color'):
                 blk = Image.new('RGBA', (max(1, w), max(1, h)), _hex_rgba(item['color'], 255))
-                canvas.alpha_composite(blk, (x, y))
+                _alpha_paste_clipped(canvas, blk, x, y)
         elif kind == 'frame':
             fr = item['frame']
             halo = fr.get('knockout_halo', 0)
             if halo and halo > 0:
-                bx, by, bw, bh = fr['box']
-                hpx = round(halo * scale)
-                d = ImageDraw.Draw(canvas)
-                rx0 = round(bx * scale) - hpx
-                ry0 = round(by * scale) - hpx
-                rx1 = round((bx + bw) * scale) + hpx
-                ry1 = round((by + bh) * scale) + hpx
-                # Subtle drop shadow behind floating overlapping inset
-                d.rectangle([rx0 + round(5 * scale), ry0 + round(6 * scale), rx1 + round(5 * scale), ry1 + round(6 * scale)],
-                            fill=(13, 17, 23, 75))
-                d.rectangle([rx0, ry0, rx1, ry1], fill=(255, 255, 255, 255))
+                patch, px0, py0 = _render_knockout_halo(fr, scale)
+                _alpha_paste_clipped(canvas, patch, px0, py0)
             layer = _render_frame(fr, scale)
-            canvas.alpha_composite(layer, (round(fr['box'][0] * scale), round(fr['box'][1] * scale)))
+            _alpha_paste_clipped(canvas, layer, round(fr['box'][0] * scale), round(fr['box'][1] * scale))
         elif kind == 'image':
             x, y, w, h = [round(v * scale) for v in item['box']]
-            with Image.open(item['src']) as im:
-                ov = im.convert('RGBA').resize((max(1, w), max(1, h)), Image.Resampling.LANCZOS)
+            src_ov = item['src']
+            if isinstance(src_ov, Image.Image):
+                ov = src_ov.convert('RGBA').resize((max(1, w), max(1, h)), Image.Resampling.LANCZOS)
+            else:
+                with Image.open(src_ov) as im:
+                    ov = im.convert('RGBA').resize((max(1, w), max(1, h)), Image.Resampling.LANCZOS)
             cc = item.get('clip_corners')
             if cc:
-                poly = [(cc[k]['x'] / 100 * ov.width, cc[k]['y'] / 100 * ov.height) for k in ('tl', 'tr', 'br', 'bl')]
+                poly = [(cc[k]['x'] / 100 * (ov.width - 1), cc[k]['y'] / 100 * (ov.height - 1)) for k in ('tl', 'tr', 'br', 'bl')]
                 cmask = Image.new('L', ov.size, 0)
                 ImageDraw.Draw(cmask).polygon(poly, fill=255)
                 ov.putalpha(ImageChops.multiply(ov.getchannel('A'), cmask))
-            # Clip cleanly if image slightly extends past canvas edges
-            tmp = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-            tmp.paste(ov, (x, y))
-            canvas = Image.alpha_composite(canvas, tmp)
+            _alpha_paste_clipped(canvas, ov, x, y)
         elif kind == 'text':
             x, y, w, h = [v * scale for v in item['box']]
             font = ImageFont.truetype(str(FONTS[item['font_key']]), round(item['font_size'] * scale))
@@ -273,7 +373,7 @@ def build_catalog_sheet(out_dir: Path | str) -> Path:
 
     hud = render_system_hud('cat-hud', [610, 655, 530, 200], out_dir=assets)
     page.add_overlay_image(hud['path'], hud['asset_box'], z=20)
-    page.add_text('ĐINH... NHIỆM VỤ THẤT BẠI!\nPHẠT TRỪ 300.000Đ TIỀN TIÊU VẶT', [640, 685, 470, 140], font_key='speech', font_size=30, color='#E0F2FE', z=30)
+    page.add_text('[ THÔNG BÁO HỆ THỐNG ]\nNHIỆM VỤ MỚI ĐÃ ĐƯỢC KÍCH HOẠT!', [640, 685, 470, 140], font_key='speech', font_size=30, color='#E0F2FE', z=30)
 
     # Section 3: Comic SFX & Atmospheric Overlays
     grad = make_gradient_strip(assets / 'cat-grad.png', 560, 480, '#FFFFFF', '#0B0F17')

@@ -26,7 +26,7 @@ Reusable visual directing rules for adapting novel chapters into modern vertical
 | **Strobe / Triple Beat** | High-speed motion sequence or deadpan triple shock reaction. | `strobe_strip`, `triple_reaction` |
 | **180° Axis & Eyeline Lock** | Keep left/right seating and gaze direction consistent across cuts. | Mandatory across all presets |
 
-## 3. Scene-Type Directing Matrix (7 Archetypes)
+## 3. Scene-Type Directing Matrix (9 Archetypes)
 
 | Archetype | Backdrop & Gutters | Panel Flow | Camera & Linework | Color / Lighting / FX | Balloons & SFX |
 |---|---|---|---|---|---|
@@ -38,6 +38,7 @@ Reusable visual directing rules for adapting novel chapters into modern vertical
 | **WHISPER_CONSPIRACY** | `#5D6470` (gradient in/out) · 110–180px | `bordered_wide` → `hero_tall` → `diptych_diagonal` → `full_bleed` + `inset_overlap_br` | Stealth OTS, corner vantage, detective zoom inset; sharp thin ink + under-brow shadow | Cool desaturated tint + `vignette` | `whisper_dashed`, `cloud_thought`, `editorial_tag`, `dark` sting |
 | **EMOTIONAL_QUIET** | `#FFFFFF` · 220–380px | `inset_left` → `cinema_slit` → `full_bleed` → `hero_tall` | Prop/eye ECU → long silent scroll pause → soft eye-level portrait; fine delicate ink | Golden-hour rim light or gentle frost bokeh (`aura_glow` low alpha) | `soft`, `connected_duo`, tailless handwritten (`PatrickHand`) closing beat |
 | **CHARACTER_SPOTLIGHT_CUTOUT** | `#FFFFFF` (use SPARINGLY: max 1–2 beats/chapter!) | Asymmetric large bust-up/face close-up (`bottom_fade_ratio=0.22–0.28`, filling 65–85% width) OR mid-action hand/head breaking its own panel top edge | High-emotion facial acting or kinetic motion ONLY. **NEVER** drop a stiff full-body standing figure alone in blank white space (looks like a paper doll / character bio card) | Minimal subtle wash or pure white/black negative space + light motion/aura | `dark`, `soft`, `starburst_monologue` |
+| **MELODRAMA_TENSION** | `#0F131A` or `#FFFFFF` · 120–260px | `tall_poster` → `cinema_slit` → `diptych_diagonal` → `hero_closeup` | Gilded-cage establish → eye/hand ECU → diagonal standoff → slow heartbreak drop; refined adult proportions & sharp expressive eyes | Warm chandelier gold vs icy winter-blue night, `snowfall`, `rain`, `bokeh_lights`, `glass_shatter`, `vignette` | `ominous_dark`, `soft_whisper`, `narration_card`, `phone_voice`, `heartbeat_crimson` / `shatter_sharp` / `whisper_soft` SFX |
 
 ## 4. Directing Prompt Formula for `image_generation`
 

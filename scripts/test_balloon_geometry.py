@@ -42,5 +42,17 @@ class SpeakerGeometryTests(unittest.TestCase):
         self.need_engine()
         g=engine.plan_balloon([25,60,450,270],[720,295],face=[615,140,190,245],via=[[600,115],[600,280]],obstacles=[[495,190,85,310]])
         self.assertFalse(g['collisions'],g['collisions'])
+    def test_tail_edges_also_avoid_obstacle(self):
+        self.need_engine()
+        obs=[482,202,90,90]
+        g=engine.plan_balloon([25,60,450,270],[720,220],face=[640,140,160,200],obstacles=[obs])
+        self.assertFalse(g['collisions'])
+        self.assertFalse(any(engine.inside(p,obs) for p in g['outline']))
+    def test_completely_blocked_tail_raises(self):
+        self.need_engine()
+        # Wall overlapping the entire speaker-facing right side leaves zero unobstructed exit.
+        wall=[240,0,400,600]
+        with self.assertRaises(ValueError):
+            engine.plan_balloon([25,60,440,270],[720,220],face=[640,140,160,200],obstacles=[wall])
 
 if __name__=='__main__':unittest.main()

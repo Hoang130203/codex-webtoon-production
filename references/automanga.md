@@ -15,7 +15,7 @@ Read installed code if an endpoint differs. Work inside the authorized project a
 
 ## Geometry and editable elements
 
-Pages have pixel `width`/`height`. Element `x`,`y`,`width`,`height` are percentages of the PAGE, not image pixels. A `cropArea` is fractions of the SOURCE image (`x`,`y`,`width`,`height` in0–1). Native crop rectangles let one wordless strip supply several independently placed panels without editing its raster pixels.
+Pages have pixel `width`/`height`. Element `x`,`y`,`width`,`height` are percentages of the PAGE, not image pixels. A `cropArea` is fractions of the SOURCE image (`x`,`y`,`width`,`height` in 0–1). Native crop rectangles let one wordless strip supply several independently placed panels without editing its raster pixels.
 
 Text elements use `content`, `fontFamily`, `fontSize`, `textAlign`, `direction:"horizontal"`, `color`, `zIndex`. Speech body and tail can be a transparent image element; text remains a separate native element above it. Keep its text bounds within the body; do not use the entire alpha image's bounds as the text box.
 
@@ -27,6 +27,6 @@ The Pillow image resolver does not import SVG directly. Keep original SVG assets
 
 Inspect native exports rather than assuming the narrow Composer canvas matches the final aspect ratio. Save a native project backup and verify actual TEXT properties in the app.
 
-A very tall concatenated WebP cannot exceed16383px on either edge. Full chapters should be streamed as multiple reader images or split files, not forced into one overlong WebP. A continuous HTML reader can display chunks without artificial page gaps while keeping a per-segment PDF for sharing.
+A very tall concatenated WebP cannot exceed 16383px on either edge. Full chapters should be streamed as multiple reader images or split files, not forced into one overlong WebP. A continuous HTML reader can display chunks without artificial page gaps while keeping a per-segment PDF for sharing.
 
-Verify actual reader image loads, no horizontal overflow, readable390px content column, chapter navigation and optional raw-art view. For PDFs, rasterize and inspect every page after the final update. Preserve both technical checks and honest visual findings.
+Verify actual reader image loads, no horizontal overflow, readable 390px content column, chapter navigation and optional raw-art view. For PDFs, rasterize and inspect every page after the final update. Preserve both technical checks and honest visual findings.
